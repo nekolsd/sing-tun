@@ -94,8 +94,12 @@ func (r *autoRedirect) setupNFTables(addresses routeAddresses) error {
 					return E.Cause(err, "create output loopback reroute")
 				}
 			}
+			outputMarkChainName := "output_udp_icmp"
+			if r.tunOptions.ExcludeICMP {
+				outputMarkChainName = "output_udp"
+			}
 			chainOutputUDP := nft.AddChain(&nftables.Chain{
-				Name:     "output_udp_icmp",
+				Name:     outputMarkChainName,
 				Table:    table,
 				Hooknum:  nftables.ChainHookOutput,
 				Priority: outputNATPriority,
@@ -189,24 +193,33 @@ func (r *autoRedirect) setupNFTables(addresses routeAddresses) error {
 				return E.Cause(err, "create prerouting loopback reroute")
 			}
 		}
+		preRoutingMarkChainName := "prerouting_udp_icmp"
+		if r.tunOptions.ExcludeICMP {
+			preRoutingMarkChainName = "prerouting_udp"
+		}
 		chainPreRoutingUDP := nft.AddChain(&nftables.Chain{
-			Name:     "prerouting_udp_icmp",
+			Name:     preRoutingMarkChainName,
 			Table:    table,
 			Hooknum:  nftables.ChainHookPrerouting,
 			Priority: preroutingRoutePriority,
 			Type:     nftables.ChainTypeFilter,
 		})
+		ipProtoElements := []nftables.SetElement{
+			{Key: []byte{unix.IPPROTO_UDP}},
+		}
+		if !r.tunOptions.ExcludeICMP {
+			ipProtoElements = append(ipProtoElements,
+				nftables.SetElement{Key: []byte{unix.IPPROTO_ICMP}},
+				nftables.SetElement{Key: []byte{unix.IPPROTO_ICMPV6}},
+			)
+		}
 		ipProto := &nftables.Set{
 			Table:     table,
 			Anonymous: true,
 			Constant:  true,
 			KeyType:   nftables.TypeInetProto,
 		}
-		err = nft.AddSet(ipProto, []nftables.SetElement{
-			{Key: []byte{unix.IPPROTO_UDP}},
-			{Key: []byte{unix.IPPROTO_ICMP}},
-			{Key: []byte{unix.IPPROTO_ICMPV6}},
-		})
+		err = nft.AddSet(ipProto, ipProtoElements)
 		if err != nil {
 			return E.Cause(err, "add ip protocol set")
 		}
@@ -609,9 +622,13 @@ func (r *autoRedirect) nftablesAddPreMatchRules(nft *nftables.Conn, table *nftab
 	if r.tunOptions.AutoRedirectMarkMode {
 		preMatchProtocolElements = append(preMatchProtocolElements,
 			nftables.SetElement{Key: []byte{unix.IPPROTO_UDP}},
-			nftables.SetElement{Key: []byte{unix.IPPROTO_ICMP}},
-			nftables.SetElement{Key: []byte{unix.IPPROTO_ICMPV6}},
 		)
+		if !r.tunOptions.ExcludeICMP {
+			preMatchProtocolElements = append(preMatchProtocolElements,
+				nftables.SetElement{Key: []byte{unix.IPPROTO_ICMP}},
+				nftables.SetElement{Key: []byte{unix.IPPROTO_ICMPV6}},
+			)
+		}
 	}
 	err := nft.AddSet(preMatchProtocols, preMatchProtocolElements)
 	if err != nil {
@@ -689,30 +706,32 @@ func (r *autoRedirect) nftablesAddPreMatchRules(nft *nftables.Conn, table *nftab
 				queueExpression(),
 			},
 		})
-		nft.AddRule(&nftables.Rule{
-			Table: table,
-			Chain: chain,
-			Exprs: []expr.Any{
-				&expr.Meta{Key: expr.MetaKeyL4PROTO, Register: 1},
-				&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{unix.IPPROTO_ICMP}},
-				&expr.Payload{OperationType: expr.PayloadLoad, DestRegister: 1, Base: expr.PayloadBaseTransportHeader, Offset: 0, Len: 2},
-				&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{byte(header.ICMPv4Echo), 0}},
-				&expr.Counter{},
-				queueExpression(),
-			},
-		})
-		nft.AddRule(&nftables.Rule{
-			Table: table,
-			Chain: chain,
-			Exprs: []expr.Any{
-				&expr.Meta{Key: expr.MetaKeyL4PROTO, Register: 1},
-				&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{unix.IPPROTO_ICMPV6}},
-				&expr.Payload{OperationType: expr.PayloadLoad, DestRegister: 1, Base: expr.PayloadBaseTransportHeader, Offset: 0, Len: 2},
-				&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{byte(header.ICMPv6EchoRequest), 0}},
-				&expr.Counter{},
-				queueExpression(),
-			},
-		})
+		if !r.tunOptions.ExcludeICMP {
+			nft.AddRule(&nftables.Rule{
+				Table: table,
+				Chain: chain,
+				Exprs: []expr.Any{
+					&expr.Meta{Key: expr.MetaKeyL4PROTO, Register: 1},
+					&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{unix.IPPROTO_ICMP}},
+					&expr.Payload{OperationType: expr.PayloadLoad, DestRegister: 1, Base: expr.PayloadBaseTransportHeader, Offset: 0, Len: 2},
+					&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{byte(header.ICMPv4Echo), 0}},
+					&expr.Counter{},
+					queueExpression(),
+				},
+			})
+			nft.AddRule(&nftables.Rule{
+				Table: table,
+				Chain: chain,
+				Exprs: []expr.Any{
+					&expr.Meta{Key: expr.MetaKeyL4PROTO, Register: 1},
+					&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{unix.IPPROTO_ICMPV6}},
+					&expr.Payload{OperationType: expr.PayloadLoad, DestRegister: 1, Base: expr.PayloadBaseTransportHeader, Offset: 0, Len: 2},
+					&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{byte(header.ICMPv6EchoRequest), 0}},
+					&expr.Counter{},
+					queueExpression(),
+				},
+			})
+		}
 	}
 	return nil
 }
