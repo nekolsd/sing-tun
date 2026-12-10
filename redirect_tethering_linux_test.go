@@ -625,7 +625,7 @@ func (s *tetherKernelTest) androidCLI(denyLoad bool) {
 	if err := unix.Mount("bpf", "/sys/fs/bpf", "bpf", 0, ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Mkdir("/sys/fs/bpf/tethering", 0700); err != nil {
+	if err := os.Mkdir("/sys/fs/bpf/tethering", 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if err := unix.Mount(filepath.Dir(s.pinPath), "/sys/fs/bpf/tethering", "", unix.MS_BIND, ""); err != nil {
