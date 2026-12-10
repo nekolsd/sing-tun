@@ -24,12 +24,12 @@ const (
 	vpnServiceTestCellularTable     = "1020"
 	vpnServiceTestWiFiTable         = "1030"
 	vpnServiceTestHotspotTable      = "1085"
-	vpnServiceTestClient           = "10.65.121.68"
-	vpnServiceTestRemote           = "1.1.1.1"
-	vpnServiceTestOutputMark       = "0x200000"
-	vpnServiceTestProtectedOutMark = "0x220000"
-	vpnServiceTestResetMark        = "0x600000"
-	vpnServiceTestMarkMask         = "0x600000"
+	vpnServiceTestClient            = "10.65.121.68"
+	vpnServiceTestRemote            = "1.1.1.1"
+	vpnServiceTestOutputMark        = "0x200000"
+	vpnServiceTestProtectedOutMark  = "0x220000"
+	vpnServiceTestResetMark         = "0x600000"
+	vpnServiceTestMarkMask          = "0x600000"
 )
 
 // Run on Linux with SING_TUN_TEST_IPTABLES=1 and CAP_SYS_ADMIN/CAP_NET_ADMIN,

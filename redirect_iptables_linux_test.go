@@ -229,7 +229,7 @@ func testIPTablesTProxyLinkLocal(t *testing.T, mode string, scenario string) {
 		}
 		var replyPackets uint64
 		var foundReplyRule bool
-		for _, line := range strings.Split(string(output), "\n") {
+		for line := range strings.SplitSeq(string(output), "\n") {
 			if strings.Contains(line, "ctdir REPLY") && strings.Contains(line, "RETURN") {
 				fields := strings.Fields(line)
 				if len(fields) > 0 {
@@ -436,7 +436,7 @@ func testIPTablesMidstreamBypassTProxyReply(t *testing.T) {
 	}
 	var replyPackets, tproxyPackets uint64
 	var foundReplyRule bool
-	for _, line := range strings.Split(string(output), "\n") {
+	for line := range strings.SplitSeq(string(output), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) == 0 {
 			continue

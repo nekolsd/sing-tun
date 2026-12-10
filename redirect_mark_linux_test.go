@@ -55,7 +55,7 @@ func TestAutoRedirectMarkMaskAndTunFlowMark(t *testing.T) {
 	if runtime.GOOS == "android" {
 		const vendorBits uint32 = 0x30000000
 		if r.androidMarkMask&androidReservedMarkMask != 0 {
-			t.Fatalf("androidMarkMask 0x%08x overlaps androidReservedMarkMask 0x%08x", r.androidMarkMask, androidReservedMarkMask)
+			t.Fatalf("androidMarkMask 0x%08x overlaps androidReservedMarkMask 0x%08x", r.androidMarkMask, uint32(androidReservedMarkMask))
 		}
 		if r.tproxyMark == 0 || r.tproxyMark&androidReservedMarkMask != 0 {
 			t.Fatalf("derived Android tproxyMark 0x%08x is invalid or reserved", r.tproxyMark)

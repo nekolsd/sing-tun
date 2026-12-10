@@ -9,14 +9,14 @@ func TestAutoRedirectDefaultMarks(t *testing.T) {
 	t.Parallel()
 	const xiaomiTCLimiterMask uint32 = 0x30000000
 	if androidReservedMarkMask&0x10000000 == 0 {
-		t.Fatalf("androidReservedMarkMask (0x%08x) must reserve bit 28 (0x10000000)", androidReservedMarkMask)
+		t.Fatalf("androidReservedMarkMask (0x%08x) must reserve bit 28 (0x10000000)", uint32(androidReservedMarkMask))
 	}
 	if androidReservedMarkMask&0x00800000 != 0 {
-		t.Fatalf("androidReservedMarkMask (0x%08x) must not reserve bit 23 (0x00800000)", androidReservedMarkMask)
+		t.Fatalf("androidReservedMarkMask (0x%08x) must not reserve bit 23 (0x00800000)", uint32(androidReservedMarkMask))
 	}
 	androidDefaultMask := uint32(DefaultAutoRedirectInputMarkAndroid | DefaultAutoRedirectOutputMarkAndroid | DefaultAutoRedirectResetMarkAndroid)
 	if androidDefaultMask&androidReservedMarkMask != 0 {
-		t.Fatalf("Android default mark mask 0x%08x overlaps androidReservedMarkMask 0x%08x", androidDefaultMask, androidReservedMarkMask)
+		t.Fatalf("Android default mark mask 0x%08x overlaps androidReservedMarkMask 0x%08x", androidDefaultMask, uint32(androidReservedMarkMask))
 	}
 	if androidDefaultMask&xiaomiTCLimiterMask != 0 {
 		t.Fatalf("Android default mark mask 0x%08x overlaps OEM tc_limiter mask 0x%08x", androidDefaultMask, xiaomiTCLimiterMask)
